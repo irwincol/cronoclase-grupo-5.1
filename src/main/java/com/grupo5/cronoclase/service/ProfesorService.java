@@ -1,6 +1,7 @@
 package com.grupo5.cronoclase.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.grupo5.cronoclase.repository.*;
@@ -16,6 +17,9 @@ public class ProfesorService {
     @Autowired
     private ProfesorRepository profesorRepository;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     public ProfesorDTO convertirADTO(Profesor profesor) {
         return new ProfesorDTO(
             profesor.getId(),
@@ -30,8 +34,10 @@ public class ProfesorService {
         profesor.setNombre(dto.nombre());
         profesor.setEmail(dto.email());
         profesor.setDocumentoID(dto.documentoID());
-        // El activo se maneja en los métodos de creación o puede venir en el DTO
         profesor.setActivo(dto.activo() != null ? dto.activo() : true);
+        if (dto.contrasena() != null && !dto.contrasena().isBlank()) {
+            profesor.setContrasena(passwordEncoder.encode(dto.contrasena()));
+        }
         return profesor;
     }
 
@@ -94,6 +100,9 @@ public class ProfesorService {
         profesorExistente.setDocumentoID(datosNuevos.documentoID());
         if (datosNuevos.activo() != null) {
             profesorExistente.setActivo(datosNuevos.activo());
+        }
+        if (datosNuevos.contrasena() != null && !datosNuevos.contrasena().isBlank()) {
+            profesorExistente.setContrasena(passwordEncoder.encode(datosNuevos.contrasena()));
         }
 
         Profesor actualizado = profesorRepository.save(profesorExistente);

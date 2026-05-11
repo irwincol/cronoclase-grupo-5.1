@@ -4,5 +4,6 @@ public record ProfesorCreateDTO(
     String nombre,
     String email,
     String documentoID,
-    Boolean activo
+    Boolean activo,
+    String contrasena
 ) {}

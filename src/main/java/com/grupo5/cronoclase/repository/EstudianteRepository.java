@@ -15,6 +15,7 @@ public interface EstudianteRepository extends JpaRepository<Estudiante, Long>{
     
     Optional<Estudiante> findByDocumentoID(String documentoID);
     List<Estudiante> findByNombreContainingIgnoreCase(String nombreEstudiante);
+    Optional<Estudiante> findByEmail(String email);
 
     
     

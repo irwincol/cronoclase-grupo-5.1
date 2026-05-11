@@ -12,6 +12,7 @@ import lombok.Builder;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.grupo5.cronoclase.model.enums.Rol;
 
 @Getter
 @Setter
@@ -34,8 +35,15 @@ public class Profesor extends BaseEntity {
     private String documentoID;
 
     @Column(nullable = true)
-   
     private Boolean activo;
+
+    @Column(nullable = false)
+    @JsonIgnore
+    private String contrasena;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Rol rol = Rol.PROFESOR;
 
     @OneToMany(mappedBy = "profesor")
     @JsonIgnore //Esto se puso para evitar el retorno infinito en el GET

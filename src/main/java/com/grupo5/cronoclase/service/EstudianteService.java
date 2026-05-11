@@ -1,6 +1,7 @@
 package com.grupo5.cronoclase.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.grupo5.cronoclase.repository.*;
 import com.grupo5.cronoclase.model.entity.*;
@@ -16,6 +17,9 @@ public class EstudianteService {
     @Autowired
     private EstudianteRepository estudianteRepository;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     public EstudianteDTO convertirADTO(Estudiante estudiante) {
         return new EstudianteDTO(
             estudiante.getId(),
@@ -29,6 +33,9 @@ public class EstudianteService {
         estudiante.setNombre(dto.nombre());
         estudiante.setEmail(dto.email());
         estudiante.setDocumentoID(dto.documentoID());
+        if (dto.contrasena() != null && !dto.contrasena().isBlank()) {
+            estudiante.setContrasena(passwordEncoder.encode(dto.contrasena()));
+        }
         return estudiante;
     }
 
@@ -86,6 +93,9 @@ public class EstudianteService {
         estudianteExistente.setNombre(datosNuevos.nombre());
         estudianteExistente.setEmail(datosNuevos.email());
         estudianteExistente.setDocumentoID(datosNuevos.documentoID());
+        if (datosNuevos.contrasena() != null && !datosNuevos.contrasena().isBlank()) {
+            estudianteExistente.setContrasena(passwordEncoder.encode(datosNuevos.contrasena()));
+        }
 
         Estudiante actualizado = estudianteRepository.save(estudianteExistente);
         return convertirADTO(actualizado);
