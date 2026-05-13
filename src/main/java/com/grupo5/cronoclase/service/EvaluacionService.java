@@ -48,6 +48,14 @@ public class EvaluacionService {
 
     @Transactional
     public EvaluacionDTO crearEvaluacion(EvaluacionCreateDTO dto) {
+        // Validar porcentaje total del grupo
+        Double sumaActual = evaluacionRepository.sumPorcentajeByGrupoId(dto.grupoId());
+        if (sumaActual == null) sumaActual = 0.0;
+        
+        if (sumaActual + dto.porcentaje() > 100.0) {
+            throw new RuntimeException("La suma de porcentajes del grupo excedería el 100%. Espacio disponible: " + (100.0 - sumaActual) + "%");
+        }
+
         Evaluacion evaluacion = convertirAEntidad(dto);
         evaluacion.setId(null);
         Evaluacion guardada = evaluacionRepository.save(evaluacion);
@@ -77,6 +85,18 @@ public class EvaluacionService {
 
     public List<EvaluacionDTO> findEvaluacionByNombreGrupo(String grupoNombre) {
         return evaluacionRepository.findByGrupoNombre(grupoNombre).stream()
+            .map(this::convertirADTO)
+            .collect(Collectors.toList());
+    }
+
+    public List<EvaluacionDTO> findEvaluacionByProfesorId(Long profesorId) {
+        return evaluacionRepository.findByProfesorId(profesorId).stream()
+            .map(this::convertirADTO)
+            .collect(Collectors.toList());
+    }
+
+    public List<EvaluacionDTO> findEvaluacionByEstudianteId(Long estudianteId) {
+        return evaluacionRepository.findByEstudianteId(estudianteId).stream()
             .map(this::convertirADTO)
             .collect(Collectors.toList());
     }

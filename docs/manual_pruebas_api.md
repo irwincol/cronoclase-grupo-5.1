@@ -1,142 +1,83 @@
-# 📖 Manual de Pruebas API: Cronoclase
+# 📖 Manual de Pruebas API: Cronoclase (Completo)
 
-Debido a la estructura relacional de la base de datos, no es posible crear ciertas entidades sin que existan previamente sus dependencias (por ejemplo, un *Grupo* no puede existir sin un *Profesor* y un *Curso*). 
-
-Para poder probar la lógica de entregas y calcular correctamente si una actividad fue entregada "A tiempo" o "Tarde", debes seguir **estrictamente este orden de creación** en Postman:
+Este manual detalla el flujo completo para probar la API, incluyendo la seguridad JWT y las lógicas de negocio implementadas.
 
 ---
 
-## 🟢 FASE 1: Entidades Independientes
-Estas entidades no dependen de ninguna otra. Puedes crearlas en cualquier orden.
+## 🔐 FASE 0: Autenticación y Seguridad
 
-### 1. Crear un Profesor
-Crea al profesor que estará encargado del grupo.
-- **Endpoint**: `POST /api/profesor`
-- **Body (JSON)**:
+Ahora la API está protegida. Para probar cualquier endpoint (excepto login y registro), debes obtener un token.
+
+### 1. Iniciar Sesión
+- **Endpoint**: `POST /api/auth/login`
+- **Body**:
 ```json
 {
-  "documentoID": "101010101",
-  "nombre": "Profesor Oak",
   "email": "oak@pokemon.com",
   "contrasena": "password123"
 }
 ```
-*Anota el `id` que te devuelve (ej: `1`).*
+- **Acción**: Copia el valor de `"token"` de la respuesta.
+- **Configuración en Postman**: En la pestaña **Auth**, selecciona **Bearer Token** y pega el código.
+
+---
+
+## 🟢 FASE 1: Configuración de Datos Base
 
 ### 2. Crear un Curso
-Crea el curso genérico (ej. "Programación Web", "Matemáticas").
 - **Endpoint**: `POST /api/curso`
-- **Body (JSON)**:
-```json
-{
-  "nombre": "Programación Avanzada",
-  "descripcion": "Curso de Java y Spring Boot"
-}
-```
-*Anota el `id` que te devuelve (ej: `1`).*
+- **Body**: `{"nombre": "Java Spring", "descripcion": "Backend"}`
 
-### 3. Crear un Estudiante
-Crea al estudiante que enviará la entrega más adelante.
-- **Endpoint**: `POST /api/estudiante`
-- **Body (JSON)**:
-```json
-{
-  "documentoID": "987654321",
-  "nombre": "Ash Ketchum",
-  "email": "ash@pokemon.com",
-  "contrasena": "pikachu123"
-}
-```
-*Anota el `id` que te devuelve (ej: `1`).*
-
----
-
-## 🟡 FASE 2: Entidades Relacionales
-Estas entidades requieren los IDs de las entidades creadas en la Fase 1.
-
-### 4. Crear un Grupo
-El grupo relaciona el Curso con el Profesor en un horario específico.
+### 3. Crear un Grupo (con Capacidad)
 - **Endpoint**: `POST /api/grupo`
-- **Body (JSON)** *(Reemplaza los IDs con los obtenidos anteriormente)*:
+- **Body**:
 ```json
 {
-  "nombre": "Grupo A - Noche",
+  "nombre": "Grupo A",
   "dia": "LUNES",
-  "jornada": "NOCHE",
+  "jornada": "MAÑANA",
   "cursoId": 1,
-  "profesorId": 1
-}
-```
-*Anota el `id` que te devuelve (ej: `1`).*
-
-### 5. Matricular al Estudiante
-Aunque a nivel de Base de Datos la "Entrega" no exige la "Matrícula", la lógica de negocio real sí. Aquí unimos al Estudiante con el Grupo.
-- **Endpoint**: `POST /api/matricula`
-- **Body (JSON)**:
-```json
-{
-  "estadoMatricula": "ACTIVA",
-  "estudianteId": 1,
-  "grupoId": 1
+  "profesorId": 1,
+  "capacidad": 2
 }
 ```
 
 ---
 
-## 🔴 FASE 3: Evaluaciones y Entregas (¡Prueba de Lógica!)
-Aquí es donde probarás la lógica de fechas y estados.
+## 🟡 FASE 2: Pruebas de Lógica de Negocio
 
-### 6. Crear una Evaluación (Tarea/Examen)
-El profesor asigna una tarea a su Grupo. **Presta atención a la `fechaEntrega`** (es la fecha límite).
-- **Endpoint**: `POST /api/evaluacion`
-- **Body (JSON)**:
-```json
-{
-  "titulo": "Proyecto Final Spring Boot",
-  "tipo": "PROYECTO",
-  "porcentaje": 30.0,
-  "fechaEntrega": "2026-05-10", 
-  "grupoId": 1
-}
-```
-*Anota el `id` que te devuelve (ej: `1`).*
+### 4. Prueba: Anti-Choque de Horarios
+Intenta crear otro grupo para el **mismo profesor** el **mismo día y jornada**.
+- **Resultado esperado**: Error 500/400 con mensaje: *"El profesor ya tiene un grupo asignado en ese día y jornada."*
 
-### 7. Realizar una Entrega (¡El paso final!)
-El estudiante envía su trabajo. Aquí se ejecutará automáticamente el método `calcularEstado()` en tu `EntregaService`.
+### 5. Prueba: Duplicidad y Cupos (Matrícula)
+- **Matricular Estudiante 1**: `POST /api/matricula` con `estudianteId: 1, grupoId: 1`. (Éxito)
+- **Re-matricular Estudiante 1**: Intenta lo mismo.
+    - **Resultado esperado**: Error: *"El estudiante ya se encuentra matriculado en este grupo."*
+- **Matricular Estudiante 2 y 3**: Si la capacidad era 2, el Estudiante 3 debe fallar.
+    - **Resultado esperado**: Error: *"El grupo ha alcanzado su capacidad máxima (2)."*
 
-- **Endpoint**: `POST /api/entrega`
-- **Caso A (Entrega a tiempo)**: Pon una `fechaEntregaReal` menor o igual a la `fechaEntrega` de la Evaluación.
-```json
-{
-  "fechaEntregaReal": "2026-05-08",
-  "archivoUrl": "http://mi-drive.com/proyecto.zip",
-  "comentario": "Profe, aquí está mi proyecto",
-  "estudianteId": 1,
-  "evaluacionId": 1
-}
-```
-> **Resultado esperado**: El JSON de respuesta mostrará `"estado": "ENTREGADO"`.
+### 6. Prueba: Tope de Porcentajes (Evaluaciones)
+- **Crear Evaluación 1**: `porcentaje: 60.0` (Éxito)
+- **Crear Evaluación 2**: `porcentaje: 50.0`
+    - **Resultado esperado**: Error: *"La suma de porcentajes del grupo excedería el 100%. Espacio disponible: 40.0%"*
 
-- **Caso B (Entrega Tarde)**: Pon una fecha posterior a la fecha límite.
-```json
-{
-  "fechaEntregaReal": "2026-05-12",
-  "archivoUrl": "http://mi-drive.com/proyecto.zip",
-  "comentario": "Perdón por la demora",
-  "estudianteId": 1,
-  "evaluacionId": 1
-}
-```
-> **Resultado esperado**: El JSON de respuesta mostrará `"estado": "TARDE"`.
+---
 
-- **Caso C (Aún sin entregar)**: Deja la fecha real como `null`.
-```json
-{
-  "fechaEntregaReal": null,
-  "archivoUrl": null,
-  "comentario": null,
-  "estudianteId": 1,
-  "evaluacionId": 1
-}
-```
-> **Resultado esperado**: Si la fecha de hoy es menor a la fecha límite, será `"PENDIENTE"`. Si ya pasó, será `"TARDE"`.
+## 🔴 FASE 3: Entregas y Archivos
+
+### 7. Prueba: Extensiones de Archivo
+- **Intento Fallido**: `POST /api/entrega` con `archivoUrl: "virus.exe"`.
+    - **Resultado esperado**: Error: *"Formato de archivo no permitido. Solo se aceptan: [.pdf, .zip, .rar, .docx, .png, .jpg]"*
+- **Intento Exitoso**: Usa `archivoUrl: "tarea.pdf"`.
+
+### 8. Prueba: Estado Automático (Tarde/A Tiempo)
+- Si la `fechaEntrega` de la evaluación era `2026-05-10`:
+    - `fechaEntregaReal: "2026-05-11"` -> Estado: `TARDE`.
+    - `fechaEntregaReal: "2026-05-09"` -> Estado: `ENTREGADO`.
+
+---
+
+## 🛠️ Notas Adicionales
+- **Swagger**: Puedes usar `http://localhost:8080/swagger-ui.html`. Usa el botón **Authorize** para pegar tu token JWT una sola vez y probar todo desde el navegador.
+- **Roles**: Recuerda que si logueas como `ESTUDIANTE`, no podrás crear grupos ni calificar entregas.

@@ -36,6 +36,7 @@ public class EstudianteService {
         if (dto.contrasena() != null && !dto.contrasena().isBlank()) {
             estudiante.setContrasena(passwordEncoder.encode(dto.contrasena()));
         }
+        estudiante.setRol(com.grupo5.cronoclase.model.enums.Rol.ESTUDIANTE);
         return estudiante;
     }
 

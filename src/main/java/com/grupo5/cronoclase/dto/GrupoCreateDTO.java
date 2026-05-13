@@ -8,5 +8,6 @@ public record GrupoCreateDTO(
     DiaSemana dia,
     Jornada jornada,
     Long cursoId,
-    Long profesorId
+    Long profesorId,
+    Integer capacidad
 ) {}

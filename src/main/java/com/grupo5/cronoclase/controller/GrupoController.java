@@ -60,6 +60,12 @@ public class GrupoController {
         return grupoService.obtenerPorJornada(jornada);
     }
 
+    @Operation(summary = "Buscar grupos por profesor")
+    @GetMapping("/profesor/{profesorId}")
+    public List<GrupoDTO> obtenerPorProfesor(@PathVariable Long profesorId) {
+        return grupoService.obtenerPorProfesor(profesorId);
+    }
+
     @Operation(summary = "Actualizar un grupo")
     @PutMapping("/{id}")
     public GrupoDTO actualizarGrupo(@PathVariable Long id, @RequestBody GrupoCreateDTO grupo) {

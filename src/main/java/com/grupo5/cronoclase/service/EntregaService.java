@@ -24,6 +24,21 @@ public class EntregaService {
     @Autowired
     private EvaluacionRepository evaluacionRepository;
 
+    private static final List<String> EXTENSIONES_PERMITIDAS = Arrays.asList(".pdf", ".zip", ".rar", ".docx", ".png", ".jpg");
+
+    private void validarArchivo(String archivoUrl) {
+        if (archivoUrl == null || archivoUrl.isEmpty()) {
+            return; // Opcional: podrías lanzar error si es obligatorio
+        }
+        
+        String urlLower = archivoUrl.toLowerCase();
+        boolean valida = EXTENSIONES_PERMITIDAS.stream().anyMatch(urlLower::endsWith);
+        
+        if (!valida) {
+            throw new RuntimeException("Formato de archivo no permitido. Solo se aceptan: " + EXTENSIONES_PERMITIDAS);
+        }
+    }
+
     public EstadoEntrega calcularEstado(Entrega entrega) {
         if (entrega.getEstado() == EstadoEntrega.CALIFICADO) {
             return EstadoEntrega.CALIFICADO;
@@ -80,6 +95,7 @@ public class EntregaService {
 
     @Transactional
     public EntregaDTO crearEntrega(EntregaCreateDTO dto) {
+        validarArchivo(dto.archivoUrl());
         Entrega entrega = convertirAEntidad(dto);
         entrega.setId(null);
         entrega.setEstado(calcularEstado(entrega));
@@ -136,6 +152,7 @@ public class EntregaService {
 
     @Transactional
     public EntregaDTO actualizarEntrega(Long id, EntregaCreateDTO dto) {
+        validarArchivo(dto.archivoUrl());
         Entrega entregaExistente = buscarEntidadPorId(id);
 
         entregaExistente.setFechaEntregaReal(dto.fechaEntregaReal());

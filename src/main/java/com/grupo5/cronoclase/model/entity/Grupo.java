@@ -37,6 +37,9 @@ public class Grupo extends BaseEntity {
     @Column(nullable = false)
     private Jornada jornada;
 
+    @Column(nullable = false)
+    private Integer capacidad;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "curso_id", nullable = false)
     @JsonBackReference

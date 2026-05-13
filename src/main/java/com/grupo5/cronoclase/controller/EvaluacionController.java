@@ -59,6 +59,18 @@ public class EvaluacionController {
         return evaluacionService.obtenerPorId(evaluacionID);
     }
 
+    @Operation(summary = "Obtener evaluaciones por profesor")
+    @GetMapping("/profesor/{profesorId}")
+    public List<EvaluacionDTO> findByProfesor(@PathVariable Long profesorId) {
+        return evaluacionService.findEvaluacionByProfesorId(profesorId);
+    }
+
+    @Operation(summary = "Obtener evaluaciones por estudiante")
+    @GetMapping("/estudiante/{estudianteId}")
+    public List<EvaluacionDTO> findByEstudiante(@PathVariable Long estudianteId) {
+        return evaluacionService.findEvaluacionByEstudianteId(estudianteId);
+    }
+
     @Operation(summary = "Actualizar una evaluación")
     @PutMapping("/{id}")
     public EvaluacionDTO actualizarEvaluacion(@PathVariable Long id, @RequestBody EvaluacionCreateDTO evaluacion) {

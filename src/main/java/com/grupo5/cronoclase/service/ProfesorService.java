@@ -38,6 +38,7 @@ public class ProfesorService {
         if (dto.contrasena() != null && !dto.contrasena().isBlank()) {
             profesor.setContrasena(passwordEncoder.encode(dto.contrasena()));
         }
+        profesor.setRol(com.grupo5.cronoclase.model.enums.Rol.PROFESOR);
         return profesor;
     }
 

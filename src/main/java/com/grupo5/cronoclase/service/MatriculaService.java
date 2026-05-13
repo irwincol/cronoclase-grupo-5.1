@@ -52,6 +52,20 @@ public class MatriculaService {
 
     @Transactional
     public MatriculaDTO crearMatricula(MatriculaCreateDTO dto) {
+        // 1. Validar duplicidad
+        if (matriculaRepository.existsByEstudianteIdAndGrupoId(dto.estudianteId(), dto.grupoId())) {
+            throw new RuntimeException("El estudiante ya se encuentra matriculado en este grupo.");
+        }
+
+        // 2. Validar capacidad
+        Grupo grupo = grupoRepository.findById(dto.grupoId())
+                .orElseThrow(() -> new RuntimeException("Grupo no encontrado"));
+        
+        long matriculados = matriculaRepository.countByGrupoId(dto.grupoId());
+        if (matriculados >= grupo.getCapacidad()) {
+            throw new RuntimeException("El grupo ha alcanzado su capacidad máxima (" + grupo.getCapacidad() + ").");
+        }
+
         Matricula matricula = convertirAEntidad(dto);
         matricula.setId(null);
         Matricula guardada = matriculaRepository.save(matricula);

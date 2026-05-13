@@ -18,6 +18,10 @@ public interface MatriculaRepository extends JpaRepository<Matricula, Long> {
     // Para saber en qué está inscrito un estudiante
     List<Matricula> findByEstudianteId(Long estudianteId);
 
+    // Validaciones
+    long countByGrupoId(Long grupoId);
+    boolean existsByEstudianteIdAndGrupoId(Long estudianteId, Long grupoId);
+
 
 
 }

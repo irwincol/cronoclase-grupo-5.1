@@ -35,6 +35,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         final String authHeader = request.getHeader("Authorization");
+        System.out.println(">>> Request: " + request.getMethod() + " " + request.getRequestURI());
+        System.out.println(">>> Header Authorization: " + (authHeader != null ? "Presente" : "AUSENTE"));
 
         // Si no hay header o no empieza con "Bearer ", continuar sin autenticar
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
@@ -55,13 +57,22 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         // Si el email es válido y no hay autenticación previa en el contexto
         if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = usuarioDetailsService.loadUserByUsername(email);
-            if (jwtUtil.esValido(token, userDetails)) {
-                UsernamePasswordAuthenticationToken authToken =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails, null, userDetails.getAuthorities());
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+            try {
+                UserDetails userDetails = usuarioDetailsService.loadUserByUsername(email);
+                if (jwtUtil.esValido(token, userDetails)) {
+                    UsernamePasswordAuthenticationToken authToken =
+                            new UsernamePasswordAuthenticationToken(
+                                    userDetails, null, userDetails.getAuthorities());
+                    
+                    System.out.println(">>> Autenticación exitosa para: " + email + " con roles: " + userDetails.getAuthorities());
+                    
+                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                } else {
+                    System.out.println(">>> Token inválido para el usuario: " + email);
+                }
+            } catch (Exception e) {
+                System.out.println(">>> Error en el filtro JWT: " + e.getMessage());
             }
         }
 

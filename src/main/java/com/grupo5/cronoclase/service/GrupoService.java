@@ -30,7 +30,8 @@ public class GrupoService {
             grupo.getDia(),
             grupo.getJornada(),
             grupo.getCurso() != null ? grupo.getCurso().getNombre() : null,
-            grupo.getProfesor() != null ? grupo.getProfesor().getNombre() : null
+            grupo.getProfesor() != null ? grupo.getProfesor().getNombre() : null,
+            grupo.getCapacidad()
         );
     }
 
@@ -39,6 +40,7 @@ public class GrupoService {
         grupo.setNombre(dto.nombre());
         grupo.setDia(dto.dia());
         grupo.setJornada(dto.jornada());
+        grupo.setCapacidad(dto.capacidad());
         
         if (dto.cursoId() != null) {
             Curso curso = cursoRepository.findById(dto.cursoId())
@@ -57,6 +59,11 @@ public class GrupoService {
 
     @Transactional
     public GrupoDTO crearGrupo(GrupoCreateDTO dto) {
+        // Validación anti-choques
+        if (grupoRepository.existsByProfesorIdAndDiaAndJornada(dto.profesorId(), dto.dia(), dto.jornada())) {
+            throw new RuntimeException("El profesor ya tiene un grupo asignado en ese día y jornada.");
+        }
+
         Grupo grupo = convertirAEntidad(dto);
         grupo.setId(null);
         Grupo guardado = grupoRepository.save(grupo);
@@ -99,6 +106,12 @@ public class GrupoService {
             .collect(Collectors.toList());
     }
 
+    public List<GrupoDTO> obtenerPorProfesor(Long profesorId) {
+        return grupoRepository.findByProfesorId(profesorId).stream()
+            .map(this::convertirADTO)
+            .collect(Collectors.toList());
+    }
+
     @Transactional
     public GrupoDTO actualizarGrupo(Long id, GrupoCreateDTO datosNuevos) {
         Grupo grupoExistente = buscarEntidadPorId(id);
@@ -106,6 +119,7 @@ public class GrupoService {
         grupoExistente.setNombre(datosNuevos.nombre());
         grupoExistente.setDia(datosNuevos.dia());
         grupoExistente.setJornada(datosNuevos.jornada());
+        grupoExistente.setCapacidad(datosNuevos.capacidad());
         
         if (datosNuevos.cursoId() != null) {
             Curso curso = cursoRepository.findById(datosNuevos.cursoId())

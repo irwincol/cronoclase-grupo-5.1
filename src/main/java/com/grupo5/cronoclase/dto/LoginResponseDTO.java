@@ -4,6 +4,6 @@ public record LoginResponseDTO(
     String token,
     String email,
     String rol,
-    Long userId,
+    Long id,
     String nombre
 ) {}

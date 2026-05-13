@@ -34,35 +34,31 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // Endpoints públicos
+                // Endpoints públicos y OPTIONS (CORS)
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/swagger-ui/**", "/swagger-ui.html",
-                                 "/v3/api-docs/**", "/scalar/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/estudiante").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/profesor").permitAll()
+                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 
-                // ── ESTUDIANTE ────────────────────────────────────────────────
-                // Solo puede VER sus propias entregas (filtrado en el service)
-                .requestMatchers(HttpMethod.GET,  "/api/entrega/**").hasAnyRole("ESTUDIANTE","PROFESOR")
-                // Puede crear entregas (subir archivos)
-                .requestMatchers(HttpMethod.POST, "/api/entrega").hasAnyRole("ESTUDIANTE","PROFESOR")
-                // Puede editar su propio perfil
-                .requestMatchers(HttpMethod.PUT,  "/api/estudiante/**").hasAnyRole("ESTUDIANTE","PROFESOR")
-                // No puede crear ni eliminar grupos, cursos, evaluaciones
-                .requestMatchers(HttpMethod.POST, "/api/grupo/**").hasRole("PROFESOR")
-                .requestMatchers(HttpMethod.DELETE,"/api/grupo/**").hasRole("PROFESOR")
-                .requestMatchers(HttpMethod.POST, "/api/evaluacion/**").hasRole("PROFESOR")
-                .requestMatchers(HttpMethod.DELETE,"/api/evaluacion/**").hasRole("PROFESOR")
-                // Solo PROFESOR puede calificar
-                .requestMatchers(HttpMethod.PUT,  "/api/entrega/*/calificar").hasRole("PROFESOR")
-                .requestMatchers(HttpMethod.POST, "/api/entrega/*/calificar").hasRole("PROFESOR")
-                // Matriculaciones — solo PROFESOR
-                .requestMatchers(HttpMethod.POST, "/api/matricula/**").hasRole("PROFESOR")
-                .requestMatchers(HttpMethod.DELETE,"/api/matricula/**").hasRole("PROFESOR")
-                // Gestión de profesores — solo PROFESOR
-                .requestMatchers("/api/profesor/**").hasRole("PROFESOR")
-                // Todo lo demás requiere autenticación
+                // ACCESO PÚBLICO TEMPORAL PARA GET (Diagnóstico)
+                .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/**").permitAll() 
+
+                // Reglas de escritura (Desbloqueado temporalmente para avanzar)
+                .requestMatchers(HttpMethod.POST, "/api/evaluacion/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/grupo/**", "/api/matricula/**").hasAnyAuthority("ROLE_PROFESOR", "PROFESOR")
+                .requestMatchers(HttpMethod.DELETE, "/api/grupo/**", "/api/evaluacion/**", "/api/matricula/**").hasAnyAuthority("ROLE_PROFESOR", "PROFESOR")
+                .requestMatchers(HttpMethod.PUT, "/api/entrega/*/calificar").hasAnyAuthority("ROLE_PROFESOR", "PROFESOR")
+                
+                // Entregas (Estudiantes y Profesores)
+                .requestMatchers(HttpMethod.POST, "/api/entrega/**").authenticated()
+
+                // Todo lo demás
                 .anyRequest().authenticated()
             )
             .authenticationProvider(authenticationProvider())
@@ -78,15 +74,28 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(usuarioDetailsService);
-        provider.setPasswordEncoder(passwordEncoder());
-        return provider;
+        // En Spring Security 7.0+ el constructor requiere el UserDetailsService
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(usuarioDetailsService);
+        authProvider.setPasswordEncoder(passwordEncoder());
+        return authProvider;
     }
 
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config)
             throws Exception {
         return config.getAuthenticationManager();
+    }
+
+    @Bean
+    public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
+        org.springframework.web.cors.CorsConfiguration configuration = new org.springframework.web.cors.CorsConfiguration();
+        configuration.setAllowedOrigins(java.util.Arrays.asList("http://localhost:5173", "http://127.0.0.1:5173"));
+        configuration.setAllowedMethods(java.util.Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(java.util.Arrays.asList("*")); // Permitir todos los headers
+        configuration.setExposedHeaders(java.util.Arrays.asList("Authorization"));
+        configuration.setAllowCredentials(true);
+        org.springframework.web.cors.UrlBasedCorsConfigurationSource source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 }

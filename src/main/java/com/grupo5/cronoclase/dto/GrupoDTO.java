@@ -9,5 +9,6 @@ public record GrupoDTO(
     DiaSemana dia,
     Jornada jornada,
     String cursoNombre,
-    String profesorNombre
+    String profesorNombre,
+    Integer capacidad
 ) {}
